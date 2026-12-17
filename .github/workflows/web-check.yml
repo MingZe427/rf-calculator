@@ -1,0 +1,38 @@
+name: Web calculator check
+
+# 檢查網頁計算機的 JS 公式是否和 web/test/expected.json 裡的固定參考值一致（相對誤差 1e-6）。
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "web/**"
+      - ".github/workflows/web-check.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/web-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  js-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: JS syntax check
+        run: |
+          node --check web/rfcalc.js
+          node --check web/app.js
+
+      - name: Compare JS results with expected values (relative tolerance 1e-6)
+        run: node web/test/check.mjs
