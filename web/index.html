@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<title>RF 計算機：g 值、耦合、SIW</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>RF 計算機</h1>
+  <p class="sub">低通原型 g 值 · 耦合 · SIW 設計 · TE101 Qu　（離線可用，公式同 rfcalc）</p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="g" class="active">1 g 值</button>
+  <button role="tab" data-tab="k">2 耦合</button>
+  <button role="tab" data-tab="siw">3 SIW 尺寸</button>
+  <button role="tab" data-tab="q">4 TE101 / Qu</button>
+</nav>
+
+<noscript><p class="err">需要開啟 JavaScript 才能計算。</p></noscript>
+
+<main>
+<!-- ============ 1. g 值 ============ -->
+<section id="tab-g" class="panel active">
+  <h2>低通原型 g 值</h2>
+  <div class="grid">
+    <label>響應
+      <select id="g-resp">
+        <option value="butterworth">Butterworth（最大平坦）</option>
+        <option value="chebyshev" selected>Chebyshev（等漣波）</option>
+      </select>
+    </label>
+    <label>階數 N
+      <input id="g-n" type="number" inputmode="numeric" min="1" step="1" value="3">
+    </label>
+    <label id="g-rip-wrap">通帶波紋 Lr（dB）
+      <input id="g-rip" type="number" inputmode="decimal" step="any" value="0.1">
+    </label>
+  </div>
+  <div id="g-out" class="out"></div>
+  <details>
+    <summary>公式</summary>
+    <p>Butterworth：g<sub>k</sub> = 2 sin((2k−1)π / 2N)，g<sub>0</sub> = g<sub>N+1</sub> = 1。</p>
+    <p>Chebyshev：ε = √(10<sup>Lr/10</sup> − 1)，β = ln coth(Lr·ln10/40) = 2 asinh(1/ε)，γ = sinh(β/2N)，
+    a<sub>k</sub> = sin((2k−1)π/2N)，b<sub>k</sub> = γ² + sin²(kπ/N)，
+    g<sub>1</sub> = 2a<sub>1</sub>/γ，g<sub>k</sub> = 4a<sub>k−1</sub>a<sub>k</sub> / (b<sub>k−1</sub>g<sub>k−1</sub>)。
+    N 為奇數時 g<sub>N+1</sub> = 1，偶數時 coth²(β/4)。</p>
+  </details>
+</section>
+
+<!-- ============ 2. 耦合 ============ -->
+<section id="tab-k" class="panel">
+  <h2>外部 Q 與耦合係數</h2>
+  <div class="grid">
+    <label>響應
+      <select id="k-resp">
+        <option value="butterworth">Butterworth</option>
+        <option value="chebyshev" selected>Chebyshev</option>
+      </select>
+    </label>
+    <label>階數 N
+      <input id="k-n" type="number" inputmode="numeric" min="1" step="1" value="3">
+    </label>
+    <label id="k-rip-wrap">波紋 Lr（dB）
+      <input id="k-rip" type="number" inputmode="decimal" step="any" value="0.1">
+    </label>
+    <label>分數頻寬 FBW（%）
+      <input id="k-fbw" type="number" inputmode="decimal" step="any" value="5">
+    </label>
+  </div>
+  <label class="wide">自訂 g 值（可留空；用逗號或空白分隔 g0, g1, …, g<sub>N+1</sub>，填了就不用上面的響應與 N）
+    <textarea id="k-custom" rows="2" placeholder="例：1, 1.0316, 1.1474, 1.0316, 1"></textarea>
+  </label>
+  <div id="k-out" class="out"></div>
+  <details>
+    <summary>公式</summary>
+    <p>Qe<sub>S</sub> = g<sub>0</sub>g<sub>1</sub> / FBW，Qe<sub>L</sub> = g<sub>N</sub>g<sub>N+1</sub> / FBW。</p>
+    <p>M<sub>i,i+1</sub> = 1/√(g<sub>i</sub>g<sub>i+1</sub>)，實際耦合係數 k<sub>i,i+1</sub> = FBW·M<sub>i,i+1</sub> = FBW/√(g<sub>i</sub>g<sub>i+1</sub>)。</p>
+  </details>
+</section>
+
+<!-- ============ 3. SIW 尺寸 ============ -->
+<section id="tab-siw" class="panel">
+  <h2>SIW 尺寸與通孔規則</h2>
+  <div class="grid">
+    <label>模式
+      <select id="s-mode">
+        <option value="fc" selected>由截止頻率 fc 求 W</option>
+        <option value="w">由通孔中心距 W 求 fc</option>
+      </select>
+    </label>
+    <label>工作頻率 f（GHz）
+      <input id="s-f" type="number" inputmode="decimal" step="any" value="10">
+    </label>
+    <label>基板 εr
+      <input id="s-er" type="number" inputmode="decimal" step="any" value="3.55">
+    </label>
+    <label>基板厚度 h（mm）
+      <input id="s-h" type="number" inputmode="decimal" step="any" value="0.508">
+    </label>
+    <label>通孔直徑 d（mm）
+      <input id="s-d" type="number" inputmode="decimal" step="any" value="0.8">
+    </label>
+    <label>孔距 p（mm）
+      <input id="s-p" type="number" inputmode="decimal" step="any" value="1.5">
+    </label>
+    <label id="s-fc-wrap">目標截止頻率 fc（GHz）
+      <input id="s-fc" type="number" inputmode="decimal" step="any" value="7">
+    </label>
+    <label id="s-w-wrap">通孔中心距 W（mm）
+      <input id="s-w" type="number" inputmode="decimal" step="any" value="15">
+    </label>
+    <label>等效寬度公式（規則檢查用）
+      <select id="s-method">
+        <option value="cassivi" selected>Cassivi（2002）</option>
+        <option value="yan">Yan（2005）</option>
+      </select>
+    </label>
+  </div>
+  <div id="s-out" class="out"></div>
+  <button id="s-to-q" type="button" class="btn">把這組尺寸帶到 TE101 / Qu 分頁</button>
+  <details>
+    <summary>公式與規則</summary>
+    <p>Cassivi：W<sub>eff</sub> = W − d²/(0.95p)。Yan：W<sub>eff</sub> = W − 1.08d²/p + 0.1d²/W。</p>
+    <p>fc = c / (2 W<sub>eff</sub>√εr)。</p>
+    <p>λg 取介質波長 c / (f√εr)（不是波導導波長）。規則：d &lt; λg/5、p ≤ 2d、p/λc &lt; 0.25（λc = 2W<sub>eff</sub>）。d/W 只列出數值供參考，不判定。</p>
+    <p>基板厚度 h 不進入 W<sub>eff</sub> 與 fc，只在 Qu 計算（第 4 頁）用到。</p>
+  </details>
+</section>
+
+<!-- ============ 4. TE101 / Qu ============ -->
+<section id="tab-q" class="panel">
+  <h2>SIW 腔 TE10l 共振與 Qu</h2>
+  <div class="grid">
+    <label>通孔中心距 W（mm）
+      <input id="q-w" type="number" inputmode="decimal" step="any" value="35">
+    </label>
+    <label>通孔中心距 L（mm）
+      <input id="q-l" type="number" inputmode="decimal" step="any" value="100">
+    </label>
+    <label>通孔直徑 d（mm）
+      <input id="q-d" type="number" inputmode="decimal" step="any" value="1">
+    </label>
+    <label>孔距 p（mm）
+      <input id="q-p" type="number" inputmode="decimal" step="any" value="2">
+    </label>
+    <label>基板厚度 h（mm）
+      <input id="q-h" type="number" inputmode="decimal" step="any" value="0.508">
+    </label>
+    <label>εr
+      <input id="q-er" type="number" inputmode="decimal" step="any" value="2.2">
+    </label>
+    <label>tanδ（0 = 無損）
+      <input id="q-tand" type="number" inputmode="decimal" step="any" value="0.0009">
+    </label>
+    <label>金屬電導率 σ（S/m）
+      <input id="q-sigma" type="number" inputmode="decimal" step="any" value="5.8e7">
+    </label>
+    <label>RMS 粗糙度（µm，0 = 光滑）
+      <input id="q-rough" type="number" inputmode="decimal" step="any" value="0">
+    </label>
+    <label>模態指數 l（TE10l）
+      <input id="q-mode" type="number" inputmode="numeric" min="1" step="1" value="1">
+    </label>
+    <label>漏波 Qr（可留空）
+      <input id="q-qr" type="number" inputmode="decimal" step="any" value="">
+    </label>
+    <label>等效寬度公式
+      <select id="q-method">
+        <option value="cassivi" selected>Cassivi（2002）</option>
+        <option value="yan">Yan（2005）</option>
+      </select>
+    </label>
+  </div>
+  <h3>濾波器中頻插入損耗（Cohn，可選）</h3>
+  <div class="grid">
+    <label>FBW（%，留空就不算）
+      <input id="q-fbw" type="number" inputmode="decimal" step="any" value="">
+    </label>
+    <label>響應
+      <select id="q-resp">
+        <option value="butterworth">Butterworth</option>
+        <option value="chebyshev" selected>Chebyshev</option>
+      </select>
+    </label>
+    <label>階數 N
+      <input id="q-n" type="number" inputmode="numeric" min="1" step="1" value="3">
+    </label>
+    <label id="q-rip-wrap">波紋 Lr（dB）
+      <input id="q-rip" type="number" inputmode="decimal" step="any" value="0.1">
+    </label>
+  </div>
+  <div id="q-out" class="out"></div>
+  <p class="note">預設值是 Che 等人 2007 的 S 頻段 SIW 腔（論文計算 Qu = 302.94，模擬 299.4）；本計算機預設銅電導率。</p>
+  <details>
+    <summary>公式</summary>
+    <p>f<sub>m0n</sub> = c/(2√εr)·√((m/W<sub>eff</sub>)² + (n/L<sub>eff</sub>)²)，這裡 m = 1、n = l。</p>
+    <p>Qc（Pozar 6.46）= (k a d)³ b η / [2π² Rs (2l²a³b + 2bd³ + l²a³d + ad³)]，a = W<sub>eff</sub>、b = h、d = L<sub>eff</sub>，
+    Rs = √(π f μ0/σ)。粗糙度：Rs 乘上 K = 1 + (2/π)atan(1.4(Δ/δ)²)。</p>
+    <p>Qd = 1/tanδ；1/Qu = 1/Qc + 1/Qd (+ 1/Qr)；IL ≈ 4.343·Σg<sub>i</sub> / (Qu·FBW)。</p>
+    <p>通孔牆以等效實心牆代入，沒計入通孔漏波，所以實際 Qu 會略低。</p>
+  </details>
+</section>
+</main>
+
+<footer>公式數值已經過對照測試（見 web/test）。數值僅供設計初估，最後請用 EM 模擬驗證。</footer>
+
+<script src="rfcalc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
